@@ -165,8 +165,8 @@ def tag_areas(gdf, areas, col):
 
     # Collect unique area names per project
     def collect_areas(values):
-        values = [v for v in values if v is not None]
-        return pd.Series(values).explode().unique().tolist()
+        values = [v for v in values if pd.notna(v)]
+        return list(dict.fromkeys(values))
 
     by_project = joined.groupby(level=0)
     area_values = by_project[col]
@@ -232,7 +232,6 @@ def polygons_for_pydeck(gdf, display_col):
                     "polygon": list(poly.exterior.coords),
                     "properties": props
                 })
-
     return polys
 
 
@@ -271,7 +270,6 @@ include_ongoing = st.sidebar.checkbox(
     "Include projects with no end date", value=True
 )
 
-
 # -------------------------------------------------
 st.sidebar.subheader("Areas")
 
@@ -292,7 +290,6 @@ for key, cfg in AREAS.items():
         options = sorted(options)
 
     area_selection[key] = st.sidebar.multiselect(cfg["label"], options)
-
 
 
 
@@ -318,14 +315,10 @@ sip_intersections_f = apply_filters(sip_intersections)
 sip_corridors_f = apply_filters(sip_corridors)
 
 
-# --- Build layers -----------------------------------------------------------
+# --- Build map layers -----------------------------------------------------------
 
 
-
-# Drawn in order: area outlines first (bottom), then corridors, then points.
 layers = []
-
-
 
 def area_layer(key, selected):
     """Return a pydeck PolygonLayer for the given area type and selection."""
